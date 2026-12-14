@@ -1,4 +1,4 @@
-name: Build dotNOVI Docker Image
+name: Build and Push dotNOVI
 
 on:
   workflow_dispatch:
@@ -13,10 +13,10 @@ jobs:
 
     steps:
       # Stap 1: Repository ophalen
-      - name: Checkout dotNOVI repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Stap 2: Inloggen bij Azure
+      # Stap 2: Inloggen bij Azure via OIDC
       - name: Login to Azure
         uses: azure/login@v3
         with:
@@ -28,15 +28,14 @@ jobs:
       - name: Verify Azure connection
         run: az account show --query "{name:name, id:id}" -o table
 
-      # Stap 4: Dockerfile controleren
-      - name: Verify Dockerfile exists
-        run: |
-          echo "Repository files:"
-          ls -la
-          echo "Searching for Dockerfile:"
-          find . -name Dockerfile
-
-      # Stap 5: Docker-image bouwen
+      # Stap 4: Docker-image bouwen
       - name: Build Docker image
-        run: |
-          docker build -t novigithubbje.azurecr.io/dotnovi:v1 .
+        run: docker build -t novigithubbje.azurecr.io/dotnovi:v1 .
+
+      # Stap 5: Inloggen bij Azure Container Registry
+      - name: Login to Azure Container Registry
+        run: az acr login --name novigithubbje
+
+      # Stap 6: Docker-image uploaden
+      - name: Push Docker image
+        run: docker push novigithubbje.azurecr.io/dotnovi:v1
